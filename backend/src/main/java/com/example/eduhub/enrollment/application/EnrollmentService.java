@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,8 +67,7 @@ public class EnrollmentService {
     long confirmed =
         enrollmentRepository.countBySessionIdAndStatus(sessionId, EnrollmentStatus.CONFIRMED);
     if (confirmed < session.getCapacity()) {
-      Enrollment enrollment =
-          enrollmentRepository.save(Enrollment.confirmed(session, employeeId, now));
+      Enrollment enrollment = persist(Enrollment.confirmed(session, employeeId, now), sessionId);
       return toResponse(enrollment, null);
     }
 
@@ -76,7 +76,7 @@ public class EnrollmentService {
     if (waiting >= waitlistLimit(session.getCapacity())) {
       throw new WaitlistFullException(sessionId);
     }
-    Enrollment enrollment = enrollmentRepository.save(Enrollment.waiting(session, employeeId, now));
+    Enrollment enrollment = persist(Enrollment.waiting(session, employeeId, now), sessionId);
     // 락 안에서 센 값이므로 새 대기자의 순번은 기존 대기 인원 + 1이다.
     return toResponse(enrollment, (int) waiting + 1);
   }
@@ -128,6 +128,18 @@ public class EnrollmentService {
                   sessionId,
                   next.getEmployeeId());
             });
+  }
+
+  /**
+   * 신청을 바로 저장(flush)한다. 부분 유니크 인덱스(uq_enrollment_active_session_employee)가 중복을 막으면 500 대신
+   * DuplicateEnrollmentException(409)으로 바꾼다. 회차 락 때문에 보통은 앞의 exists 검사에서 걸리고, 이것은 마지막 방어선이다.
+   */
+  private Enrollment persist(Enrollment enrollment, Long sessionId) {
+    try {
+      return enrollmentRepository.saveAndFlush(enrollment);
+    } catch (DataIntegrityViolationException e) {
+      throw new DuplicateEnrollmentException(sessionId);
+    }
   }
 
   private CourseSession lockSession(Long sessionId) {

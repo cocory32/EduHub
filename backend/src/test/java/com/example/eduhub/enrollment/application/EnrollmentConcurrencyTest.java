@@ -115,6 +115,55 @@ class EnrollmentConcurrencyTest {
   }
 
   @Test
+  @DisplayName("NFR-01: 확정자 취소와 새 신청이 동시에 섞여도 확정은 정원, 대기는 50%를 넘지 않는다")
+  void concurrentCancelAndEnroll_keepsInvariants() throws InterruptedException {
+    Long sessionId = sessionId();
+    // 확정 10명(사번 1~10), 대기 5명(사번 11~15)으로 채운다.
+    List<Long> confirmedIds =
+        java.util.stream.LongStream.rangeClosed(1, 15)
+            .mapToObj(employee -> enrollmentService.enroll(sessionId, employee))
+            .filter(r -> r.status().equals("CONFIRMED"))
+            .map(r -> r.id())
+            .toList();
+    assertThat(confirmedIds).hasSize(10);
+
+    int cancels = 5;
+    int newEnrolls = 20;
+    List<Runnable> tasks = new java.util.ArrayList<>();
+    for (int i = 0; i < cancels; i++) {
+      Long enrollmentId = confirmedIds.get(i);
+      long owner = i + 1;
+      tasks.add(() -> enrollmentService.cancel(enrollmentId, owner));
+    }
+    for (long employee = 101; employee < 101 + newEnrolls; employee++) {
+      long applicant = employee;
+      tasks.add(() -> enrollmentService.enroll(sessionId, applicant));
+    }
+
+    Map<String, AtomicInteger> failures = runConcurrently(tasks);
+
+    // 취소는 모두 성공하고, 실패는 대기 한도 초과뿐이다.
+    assertThat(failures.keySet()).isSubsetOf("WAITLIST_FULL");
+    int failedEnrolls =
+        failures.containsKey("WAITLIST_FULL") ? failures.get("WAITLIST_FULL").get() : 0;
+    int succeededEnrolls = newEnrolls - failedEnrolls;
+
+    long confirmed =
+        enrollmentRepository.countBySessionIdAndStatus(sessionId, EnrollmentStatus.CONFIRMED);
+    long waiting =
+        enrollmentRepository.countBySessionIdAndStatus(sessionId, EnrollmentStatus.WAITING);
+    long canceled =
+        enrollmentRepository.countBySessionIdAndStatus(sessionId, EnrollmentStatus.CANCELED);
+
+    // 취소된 자리는 항상 대기자 승급으로 채워지므로 확정은 정원 그대로다.
+    assertThat(confirmed).isEqualTo(10);
+    assertThat(waiting).isBetween(0L, 5L);
+    assertThat(canceled).isEqualTo(cancels);
+    // 사라지거나 중복된 신청이 없다: 처음 15건 + 성공한 신청 = 확정 + 대기 + 취소
+    assertThat(confirmed + waiting + canceled).isEqualTo(15L + succeededEnrolls);
+  }
+
+  @Test
   @DisplayName("FR-04: 같은 사람이 동시에 여러 번 신청해도 진행 중인 신청은 하나")
   void concurrentDuplicate_onlyOne() throws InterruptedException {
     Long sessionId = sessionId();

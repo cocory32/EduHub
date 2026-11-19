@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @ExtendWith(MockitoExtension.class)
 class EnrollmentServiceTest {
@@ -71,7 +72,7 @@ class EnrollmentServiceTest {
   }
 
   private void saveReturnsArgument() {
-    given(enrollmentRepository.save(any(Enrollment.class)))
+    given(enrollmentRepository.saveAndFlush(any(Enrollment.class)))
         .willAnswer(invocation -> invocation.getArgument(0));
   }
 
@@ -117,7 +118,19 @@ class EnrollmentServiceTest {
 
     assertThatThrownBy(() -> service.enroll(SESSION_ID, ME))
         .isInstanceOf(WaitlistFullException.class);
-    verify(enrollmentRepository, never()).save(any());
+    verify(enrollmentRepository, never()).saveAndFlush(any());
+  }
+
+  @Test
+  @DisplayName("FR-04: 유니크 인덱스가 중복을 막으면 500 대신 DuplicateEnrollmentException")
+  void enroll_uniqueViolation_translatedToDuplicate() {
+    sessionLocked();
+    counts(3, 0);
+    given(enrollmentRepository.saveAndFlush(any(Enrollment.class)))
+        .willThrow(new DataIntegrityViolationException("uq_enrollment_active_session_employee"));
+
+    assertThatThrownBy(() -> service.enroll(SESSION_ID, ME))
+        .isInstanceOf(DuplicateEnrollmentException.class);
   }
 
   @Test
@@ -178,6 +191,22 @@ class EnrollmentServiceTest {
 
     assertThat(response.status()).isEqualTo("CANCELED");
     assertThat(mine.getCanceledAt()).isNotNull();
+    assertThat(first.getStatus()).isEqualTo(EnrollmentStatus.CONFIRMED);
+  }
+
+  @Test
+  @DisplayName("D-04: 과정이 종료된 뒤에도 확정 신청을 취소하면 대기 1순위가 확정된다")
+  void cancel_confirmedInClosedCourse_stillPromotes() {
+    existing(EnrollmentStatus.CONFIRMED, ME);
+    Enrollment first = Enrollment.waiting(session, 2L, Instant.EPOCH);
+    course.close();
+    given(
+            enrollmentRepository.findFirstBySessionIdAndStatusOrderByIdAsc(
+                SESSION_ID, EnrollmentStatus.WAITING))
+        .willReturn(Optional.of(first));
+
+    service.cancel(ENROLLMENT_ID, ME);
+
     assertThat(first.getStatus()).isEqualTo(EnrollmentStatus.CONFIRMED);
   }
 
