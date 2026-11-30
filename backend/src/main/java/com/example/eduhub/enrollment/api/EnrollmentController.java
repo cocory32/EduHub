@@ -3,13 +3,17 @@ package com.example.eduhub.enrollment.api;
 import com.example.eduhub.auth.CurrentUser;
 import com.example.eduhub.common.error.ErrorResponse;
 import com.example.eduhub.enrollment.api.dto.EnrollmentResponse;
+import com.example.eduhub.enrollment.api.dto.MyEnrollmentResponse;
 import com.example.eduhub.enrollment.application.EnrollmentService;
+import com.example.eduhub.enrollment.application.MyEnrollmentQueryService;
+import com.example.eduhub.enrollment.domain.EnrollmentStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -17,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -33,8 +38,30 @@ public class EnrollmentController {
 
   private final EnrollmentService enrollmentService;
 
-  public EnrollmentController(EnrollmentService enrollmentService) {
+  private final MyEnrollmentQueryService myEnrollmentQueryService;
+
+  public EnrollmentController(
+      EnrollmentService enrollmentService, MyEnrollmentQueryService myEnrollmentQueryService) {
     this.enrollmentService = enrollmentService;
+    this.myEnrollmentQueryService = myEnrollmentQueryService;
+  }
+
+  @Operation(
+      summary = "내 신청 내역",
+      description = "로그인한 사원의 신청을 최근 신청순으로 돌려준다. status를 주면 그 상태만, 생략하면 전체. 대기 상태면 대기 순번을 포함한다")
+  @ApiResponse(responseCode = "200", description = "조회 성공")
+  @ApiResponse(
+      responseCode = "400",
+      description = "status가 CONFIRMED, WAITING, CANCELED, COMPLETED 중 하나가 아님",
+      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  @ApiResponse(
+      responseCode = "401",
+      description = "토큰이 없거나 유효하지 않음",
+      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  @GetMapping("/me/enrollments")
+  public List<MyEnrollmentResponse> getMyEnrollments(
+      @RequestParam(required = false) EnrollmentStatus status, @AuthenticationPrincipal Jwt jwt) {
+    return myEnrollmentQueryService.find(CurrentUser.from(jwt).employeeId(), status);
   }
 
   @Operation(
