@@ -81,6 +81,14 @@ public class Enrollment {
     this.status = EnrollmentStatus.CONFIRMED;
   }
 
+  /** 확정 신청을 수료 처리한다 (FR-08). 확정 상태에서만 가능하다. */
+  public void complete() {
+    if (status != EnrollmentStatus.CONFIRMED) {
+      throw new InvalidEnrollmentStatusException(id, status);
+    }
+    this.status = EnrollmentStatus.COMPLETED;
+  }
+
   public boolean isOwnedBy(Long employeeId) {
     return this.employeeId.equals(employeeId);
   }

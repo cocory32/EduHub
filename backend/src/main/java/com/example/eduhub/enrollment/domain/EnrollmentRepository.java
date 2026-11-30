@@ -14,6 +14,8 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
 
   long countBySessionIdAndStatus(Long sessionId, EnrollmentStatus status);
 
+  long countBySessionIdAndStatusIn(Long sessionId, Collection<EnrollmentStatus> statuses);
+
   /** 같은 회차에서 이 신청보다 먼저(id가 작은) 대기 중인 신청 수. 대기 순번 = 이 값 + 1 (FR-05). */
   @Query(
       """
@@ -48,6 +50,24 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
       """)
   List<MyEnrollmentRow> findMyEnrollments(
       @Param("employeeId") Long employeeId, @Param("status") EnrollmentStatus status);
+
+  /**
+   * FR-08: 회차 명단을 사원 정보와 함께 쿼리 한 번으로 읽는다. id 순(= 대기 순번 순). employee와 inner join이므로 employee 행이 없는
+   * 신청은 명단에서 빠진다. enrollment.employee_id에는 FK가 없으므로 이 전제를 알고 써야 한다.
+   */
+  @Query(
+      """
+      select new com.example.eduhub.enrollment.domain.RosterRow(
+          e.id, m.id, m.employeeNo, m.name, e.status)
+      from Enrollment e join Employee m on m.id = e.employeeId
+      where e.session.id = :sessionId and e.status in :statuses
+      order by e.id
+      """)
+  List<RosterRow> findRoster(
+      @Param("sessionId") Long sessionId, @Param("statuses") Collection<EnrollmentStatus> statuses);
+
+  /** FR-08: 수료 처리 대상 신청. 같은 사원의 취소 이력이 여러 건일 수 있어 id 순으로 모두 읽는다. */
+  List<Enrollment> findBySessionIdAndEmployeeIdIn(Long sessionId, Collection<Long> employeeIds);
 
   /** 엔티티를 영속성 컨텍스트에 올리지 않고 회차 id만 읽는다. 회차 락을 잡은 뒤 신청을 새로 읽기 위해 쓴다. */
   @Query("select e.session.id from Enrollment e where e.id = :id")

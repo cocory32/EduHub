@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 수강 신청(FR-04), 대기 순번(FR-05), 취소와 대기 자동 승급(FR-06).
  *
  * <p>정합성(NFR-01): 신청과 취소는 모두 먼저 회차 행에 비관적 락을 잡는다. 같은 회차의 정원 계산·승급이 DB에서 한 줄로 실행되므로 서버가 여러 대여도 정원을
- * 넘지 않는다. 중복 신청은 부분 유니크 인덱스(uq_enrollment_active_session_employee)가 한 번 더 막는다.
+ * 넘지 않는다. 중복 신청은 부분 유니크 인덱스(uq_enrollment_holding_session_employee)가 한 번 더 막는다.
  */
 @Service
 @Transactional
@@ -58,13 +58,13 @@ public class EnrollmentService {
       throw new SessionNotEnrollableException(sessionId);
     }
     if (enrollmentRepository.existsBySessionIdAndEmployeeIdAndStatusIn(
-        sessionId, employeeId, EnrollmentStatus.ACTIVE)) {
+        sessionId, employeeId, EnrollmentStatus.DUPLICATE_BLOCKING)) {
       throw new DuplicateEnrollmentException(sessionId);
     }
 
     Instant now = clock.instant();
     long confirmed =
-        enrollmentRepository.countBySessionIdAndStatus(sessionId, EnrollmentStatus.CONFIRMED);
+        enrollmentRepository.countBySessionIdAndStatusIn(sessionId, EnrollmentStatus.SEAT_HOLDING);
     if (confirmed < session.getCapacity()) {
       Enrollment enrollment = persist(Enrollment.confirmed(session, employeeId, now), sessionId);
       return toResponse(enrollment, null);
@@ -130,7 +130,7 @@ public class EnrollmentService {
   }
 
   /**
-   * 신청을 바로 저장(flush)한다. 부분 유니크 인덱스(uq_enrollment_active_session_employee)가 중복을 막으면 500 대신
+   * 신청을 바로 저장(flush)한다. 부분 유니크 인덱스(uq_enrollment_holding_session_employee)가 중복을 막으면 500 대신
    * DuplicateEnrollmentException(409)으로 바꾼다. 회차 락 때문에 보통은 앞의 exists 검사에서 걸리고, 이것은 마지막 방어선이다.
    */
   private Enrollment persist(Enrollment enrollment, Long sessionId) {

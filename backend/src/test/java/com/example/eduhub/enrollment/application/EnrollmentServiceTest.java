@@ -63,7 +63,9 @@ class EnrollmentServiceTest {
   }
 
   private void counts(long confirmed, long waiting) {
-    given(enrollmentRepository.countBySessionIdAndStatus(SESSION_ID, EnrollmentStatus.CONFIRMED))
+    given(
+            enrollmentRepository.countBySessionIdAndStatusIn(
+                SESSION_ID, EnrollmentStatus.SEAT_HOLDING))
         .willReturn(confirmed);
     if (confirmed >= session.getCapacity()) {
       given(enrollmentRepository.countBySessionIdAndStatus(SESSION_ID, EnrollmentStatus.WAITING))
@@ -127,7 +129,7 @@ class EnrollmentServiceTest {
     sessionLocked();
     counts(3, 0);
     given(enrollmentRepository.saveAndFlush(any(Enrollment.class)))
-        .willThrow(new DataIntegrityViolationException("uq_enrollment_active_session_employee"));
+        .willThrow(new DataIntegrityViolationException("uq_enrollment_holding_session_employee"));
 
     assertThatThrownBy(() -> service.enroll(SESSION_ID, ME))
         .isInstanceOf(DuplicateEnrollmentException.class);
@@ -139,7 +141,7 @@ class EnrollmentServiceTest {
     sessionLocked();
     given(
             enrollmentRepository.existsBySessionIdAndEmployeeIdAndStatusIn(
-                SESSION_ID, ME, EnrollmentStatus.ACTIVE))
+                SESSION_ID, ME, EnrollmentStatus.DUPLICATE_BLOCKING))
         .willReturn(true);
 
     assertThatThrownBy(() -> service.enroll(SESSION_ID, ME))
