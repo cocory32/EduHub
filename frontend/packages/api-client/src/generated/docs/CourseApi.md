@@ -14,6 +14,7 @@ All URIs are relative to *http://localhost:8080*
 # **addSession**
 > SessionResponse addSession(sessionRequest)
 
+정원은 1 이상. 종료된 과정에는 추가할 수 없다 (409)
 
 ### Example
 
@@ -50,7 +51,7 @@ const { status, data } = await apiInstance.addSession(
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -61,8 +62,11 @@ No authorization required
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**400** | Bad Request |  -  |
 |**201** | 추가됨 |  -  |
 |**409** | 종료된 과정 |  -  |
+|**401** | UNAUTHENTICATED |  -  |
+|**403** | FORBIDDEN |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -101,7 +105,7 @@ const { status, data } = await apiInstance.closeCourse(
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -112,8 +116,11 @@ No authorization required
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**400** | Bad Request |  -  |
 |**200** | 종료됨 |  -  |
 |**404** | 과정이 없음 |  -  |
+|**401** | UNAUTHENTICATED |  -  |
+|**403** | FORBIDDEN |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -153,7 +160,7 @@ const { status, data } = await apiInstance.createCourse(
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -164,14 +171,17 @@ No authorization required
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-|**201** | 등록됨 |  -  |
 |**400** | 입력값 오류 |  -  |
+|**201** | 등록됨 |  -  |
+|**401** | UNAUTHENTICATED |  -  |
+|**403** | FORBIDDEN |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **getCourse**
 > CourseDetailResponse getCourse()
 
+과정 정보와 회차 목록(일정, 장소, 정원, 남은 자리)을 조회한다
 
 ### Example
 
@@ -215,6 +225,7 @@ No authorization required
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**400** | Bad Request |  -  |
 |**200** | 조회 성공 |  -  |
 |**404** | 과정이 없음 |  -  |
 
@@ -223,6 +234,7 @@ No authorization required
 # **getCourses**
 > PageResponseCourseSummaryResponse getCourses()
 
+제목·분류로 검색하고 페이지 단위로 조회한다 (page는 0부터)
 
 ### Example
 
@@ -237,9 +249,9 @@ const apiInstance = new CourseApi(configuration);
 
 let keyword: string; // (optional) (default to undefined)
 let category: string; // (optional) (default to undefined)
-let page: number; // (optional) (default to 0)
-let size: number; // (optional) (default to 10)
-let sort: Array<string>; // (optional) (default to undefined)
+let page: number; //Zero-based page index (0..N) (optional) (default to 0)
+let size: number; //The size of the page to be returned (optional) (default to 10)
+let sort: Array<string>; //Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. (optional) (default to undefined)
 
 const { status, data } = await apiInstance.getCourses(
     keyword,
@@ -256,9 +268,9 @@ const { status, data } = await apiInstance.getCourses(
 |------------- | ------------- | ------------- | -------------|
 | **keyword** | [**string**] |  | (optional) defaults to undefined|
 | **category** | [**string**] |  | (optional) defaults to undefined|
-| **page** | [**number**] |  | (optional) defaults to 0|
-| **size** | [**number**] |  | (optional) defaults to 10|
-| **sort** | **Array&lt;string&gt;** |  | (optional) defaults to undefined|
+| **page** | [**number**] | Zero-based page index (0..N) | (optional) defaults to 0|
+| **size** | [**number**] | The size of the page to be returned | (optional) defaults to 10|
+| **sort** | **Array&lt;string&gt;** | Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. | (optional) defaults to undefined|
 
 
 ### Return type
@@ -278,6 +290,7 @@ No authorization required
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**400** | Bad Request |  -  |
 |**200** | OK |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -285,6 +298,7 @@ No authorization required
 # **updateCourse**
 > CourseDetailResponse updateCourse(courseRequest)
 
+종료된 과정은 수정할 수 없다 (409)
 
 ### Example
 
@@ -321,7 +335,7 @@ const { status, data } = await apiInstance.updateCourse(
 
 ### Authorization
 
-No authorization required
+[bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -332,9 +346,12 @@ No authorization required
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**400** | Bad Request |  -  |
 |**200** | 수정됨 |  -  |
 |**404** | 과정이 없음 |  -  |
 |**409** | 종료된 과정 |  -  |
+|**401** | UNAUTHENTICATED |  -  |
+|**403** | FORBIDDEN |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

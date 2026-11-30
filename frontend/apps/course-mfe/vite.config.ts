@@ -8,8 +8,13 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 3001,
-    proxy: {
-      '/api': 'http://localhost:8080',
-    },
+    strictPort: true,
+    proxy: { '/api': 'http://localhost:8080' },
+  },
+  // 빌드 결과를 확인하는 preview도 같은 프록시가 필요하다
+  preview: {
+    port: 3001,
+    strictPort: true,
+    proxy: { '/api': 'http://localhost:8080' },
   },
 });

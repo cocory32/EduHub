@@ -9,6 +9,7 @@ All URIs are relative to *http://localhost:8080*
 # **health**
 > HealthResponse health()
 
+서버가 요청을 받을 수 있으면 UP을 반환한다.
 
 ### Example
 
@@ -45,6 +46,7 @@ No authorization required
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**400** | Bad Request |  -  |
 |**200** | OK |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

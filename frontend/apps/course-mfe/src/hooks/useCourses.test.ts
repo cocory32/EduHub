@@ -17,7 +17,7 @@ const pageOf = (titles: string[]) => ({
 beforeEach(() => getCourses.mockReset());
 
 test('과정 목록을 불러와 data로 돌려준다', async () => {
-  getCourses.mockResolvedValue(pageOf(['Spring Boot 입문', 'JPA 실전']));
+  getCourses.mockResolvedValue(pageOf(['Spring Boot 입문', 'JPA 실전']) as never);
 
   const { result } = renderHook(() => useCourses({ keyword: '', page: 0, size: 10 }));
 
@@ -28,7 +28,7 @@ test('과정 목록을 불러와 data로 돌려준다', async () => {
 });
 
 test('page를 바꾸지 않고 그대로 API에 넘긴다 (0부터)', async () => {
-  getCourses.mockResolvedValue(pageOf([]));
+  getCourses.mockResolvedValue(pageOf([]) as never);
 
   renderHook(() => useCourses({ keyword: 'spring', page: 0, size: 10 }));
 
