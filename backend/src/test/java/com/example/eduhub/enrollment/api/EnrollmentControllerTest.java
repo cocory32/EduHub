@@ -6,24 +6,28 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.eduhub.TestAuth;
+import com.example.eduhub.auth.config.JwtConfig;
+import com.example.eduhub.auth.config.RestAuthErrorHandlers;
+import com.example.eduhub.auth.config.SecurityConfig;
 import com.example.eduhub.enrollment.api.dto.EnrollmentResponse;
 import com.example.eduhub.enrollment.application.EnrollmentService;
 import com.example.eduhub.enrollment.domain.CancelDeadlinePassedException;
-import com.example.eduhub.enrollment.domain.EnrollmentAccessDeniedException;
+import com.example.eduhub.enrollment.domain.EnrollmentNotFoundException;
 import com.example.eduhub.enrollment.domain.WaitlistFullException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(EnrollmentController.class)
+@Import({SecurityConfig.class, RestAuthErrorHandlers.class, JwtConfig.class})
 @ActiveProfiles("test")
 class EnrollmentControllerTest {
-
-  private static final String HEADER = EnrollmentController.EMPLOYEE_HEADER;
 
   @Autowired private MockMvc mockMvc;
 
@@ -36,15 +40,15 @@ class EnrollmentControllerTest {
         .willReturn(new EnrollmentResponse(100L, 10L, "WAITING", 3));
 
     mockMvc
-        .perform(post("/api/v1/sessions/10/enrollments").header(HEADER, "1"))
+        .perform(post("/api/v1/sessions/10/enrollments").with(TestAuth.as(1L, "EMPLOYEE")))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.status").value("WAITING"))
         .andExpect(jsonPath("$.waitingNumber").value(3));
   }
 
   @Test
-  @DisplayName("사용자 헤더가 없으면 401")
-  void enroll_withoutHeader_returns401() throws Exception {
+  @DisplayName("토큰이 없으면 401")
+  void enroll_withoutToken_returns401() throws Exception {
     mockMvc
         .perform(post("/api/v1/sessions/10/enrollments"))
         .andExpect(status().isUnauthorized())
@@ -57,7 +61,7 @@ class EnrollmentControllerTest {
     given(enrollmentService.enroll(10L, 1L)).willThrow(new WaitlistFullException(10L));
 
     mockMvc
-        .perform(post("/api/v1/sessions/10/enrollments").header(HEADER, "1"))
+        .perform(post("/api/v1/sessions/10/enrollments").with(TestAuth.as(1L, "EMPLOYEE")))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value("WAITLIST_FULL"));
   }
@@ -69,7 +73,7 @@ class EnrollmentControllerTest {
         .willReturn(new EnrollmentResponse(100L, 10L, "WAITING", 1));
 
     mockMvc
-        .perform(get("/api/v1/enrollments/100").header(HEADER, "1"))
+        .perform(get("/api/v1/enrollments/100").with(TestAuth.as(1L, "EMPLOYEE")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.waitingNumber").value(1));
   }
@@ -81,20 +85,20 @@ class EnrollmentControllerTest {
         .willReturn(new EnrollmentResponse(100L, 10L, "CANCELED", null));
 
     mockMvc
-        .perform(post("/api/v1/enrollments/100/cancel").header(HEADER, "1"))
+        .perform(post("/api/v1/enrollments/100/cancel").with(TestAuth.as(1L, "EMPLOYEE")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("CANCELED"));
   }
 
   @Test
-  @DisplayName("다른 사람 신청을 취소하면 403")
-  void cancel_notOwner_returns403() throws Exception {
-    given(enrollmentService.cancel(100L, 2L)).willThrow(new EnrollmentAccessDeniedException(100L));
+  @DisplayName("다른 사람 신청을 취소하면 404 ENROLLMENT_NOT_FOUND")
+  void cancel_notOwner_returns404() throws Exception {
+    given(enrollmentService.cancel(100L, 2L)).willThrow(new EnrollmentNotFoundException(100L));
 
     mockMvc
-        .perform(post("/api/v1/enrollments/100/cancel").header(HEADER, "2"))
-        .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value("ENROLLMENT_FORBIDDEN"));
+        .perform(post("/api/v1/enrollments/100/cancel").with(TestAuth.as(2L, "EMPLOYEE")))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("ENROLLMENT_NOT_FOUND"));
   }
 
   @Test
@@ -103,7 +107,7 @@ class EnrollmentControllerTest {
     given(enrollmentService.cancel(100L, 1L)).willThrow(new CancelDeadlinePassedException(100L));
 
     mockMvc
-        .perform(post("/api/v1/enrollments/100/cancel").header(HEADER, "1"))
+        .perform(post("/api/v1/enrollments/100/cancel").with(TestAuth.as(1L, "EMPLOYEE")))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value("CANCEL_DEADLINE_PASSED"));
   }

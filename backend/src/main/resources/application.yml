@@ -18,6 +18,12 @@ spring:
   flyway:
     locations: classpath:db/migration
 
+# NFR-03: JWT 설정. 비밀키는 환경 변수(EDUHUB_JWT_SECRET)로만 받는다 (32바이트 이상).
+eduhub:
+  jwt:
+    secret: ${EDUHUB_JWT_SECRET}
+    ttl-minutes: 60
+
 # NFR-04: OpenAPI 스펙과 Swagger UI 경로
 springdoc:
   api-docs:

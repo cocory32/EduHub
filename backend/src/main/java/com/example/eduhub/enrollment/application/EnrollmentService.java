@@ -7,7 +7,6 @@ import com.example.eduhub.enrollment.api.dto.EnrollmentResponse;
 import com.example.eduhub.enrollment.domain.CancelDeadlinePassedException;
 import com.example.eduhub.enrollment.domain.DuplicateEnrollmentException;
 import com.example.eduhub.enrollment.domain.Enrollment;
-import com.example.eduhub.enrollment.domain.EnrollmentAccessDeniedException;
 import com.example.eduhub.enrollment.domain.EnrollmentNotFoundException;
 import com.example.eduhub.enrollment.domain.EnrollmentRepository;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
@@ -154,7 +153,8 @@ public class EnrollmentService {
             .findById(enrollmentId)
             .orElseThrow(() -> new EnrollmentNotFoundException(enrollmentId));
     if (!enrollment.isOwnedBy(employeeId)) {
-      throw new EnrollmentAccessDeniedException(enrollmentId);
+      // 남의 신청은 존재 여부를 알려주지 않도록 없는 신청과 똑같이 404로 응답한다 (NFR-03).
+      throw new EnrollmentNotFoundException(enrollmentId);
     }
     return enrollment;
   }
