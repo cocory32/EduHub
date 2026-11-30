@@ -15,7 +15,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * 회차 수강 신청. 상태 변경은 cancel(), promote() 메서드로만 한다.
+ * 회차 수강 신청. 상태 변경은 cancel(), promote(), complete() 메서드로만 한다.
  *
  * <p>대기 순번은 저장하지 않고 같은 회차의 앞선 대기 신청 수(id 순)로 계산한다. 그래서 앞 사람이 취소·승급해도 순번을 고칠 필요가 없다.
  */

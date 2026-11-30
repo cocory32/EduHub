@@ -57,7 +57,7 @@ public class AdminEnrollmentController {
   @ApiResponse(responseCode = "200", description = "처리 결과(일부 실패 포함)")
   @ApiResponse(
       responseCode = "400",
-      description = "employeeIds가 비었거나 null 항목이 있음",
+      description = "employeeIds가 비었거나, null 항목이 있거나, 200명을 넘음",
       content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   @ApiResponse(
       responseCode = "401",

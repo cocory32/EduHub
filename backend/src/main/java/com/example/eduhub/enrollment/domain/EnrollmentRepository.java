@@ -52,14 +52,14 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
       @Param("employeeId") Long employeeId, @Param("status") EnrollmentStatus status);
 
   /**
-   * FR-08: 회차 명단을 사원 정보와 함께 쿼리 한 번으로 읽는다. id 순(= 대기 순번 순). employee와 inner join이므로 employee 행이 없는
-   * 신청은 명단에서 빠진다. enrollment.employee_id에는 FK가 없으므로 이 전제를 알고 써야 한다.
+   * FR-08: 회차 명단을 사원 정보와 함께 쿼리 한 번으로 읽는다. id 순(= 대기 순번 순). enrollment.employee_id에는 FK가 없으므로 left
+   * join으로 읽는다: employee 행이 없어도 신청은 명단에 남고(사번·이름 null), 대기 순번이 FR-05·승급과 어긋나지 않는다.
    */
   @Query(
       """
       select new com.example.eduhub.enrollment.domain.RosterRow(
-          e.id, m.id, m.employeeNo, m.name, e.status)
-      from Enrollment e join Employee m on m.id = e.employeeId
+          e.id, e.employeeId, m.employeeNo, m.name, e.status)
+      from Enrollment e left join Employee m on m.id = e.employeeId
       where e.session.id = :sessionId and e.status in :statuses
       order by e.id
       """)

@@ -101,6 +101,27 @@ class RosterTest {
   }
 
   @Test
+  @DisplayName("사원 정보가 없는 신청도 명단에 남고 대기 순번이 FR-05와 같다")
+  void roster_missingEmployeeRow_keptWithSameWaitingNumbers() throws Exception {
+    // 정원 2(대기 한도 1) 회차에서 사원 행이 없는 ID(999999)를 대기 1번으로 둔다. inner join이면 명단에서 사라진다.
+    Course course = new Course("고아 신청 확인", "BACKEND", null);
+    CourseSession s = course.addSession(LocalDate.now(ClockConfig.BUSINESS_ZONE), "본관", 2);
+    courseRepository.saveAndFlush(course);
+    enrollmentService.enroll(s.getId(), kim);
+    enrollmentService.enroll(s.getId(), lee);
+    Long orphan = 999_999L;
+    Integer orphanNumber = enrollmentService.enroll(s.getId(), orphan).waitingNumber();
+
+    mockMvc
+        .perform(get(roster(s.getId())).with(TestAuth.as(admin, "ADMIN")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.waiting.length()").value(1))
+        .andExpect(jsonPath("$.waiting[0].employeeId").value(orphan))
+        .andExpect(jsonPath("$.waiting[0].employeeNo").doesNotExist())
+        .andExpect(jsonPath("$.waiting[0].waitingNumber").value(orphanNumber));
+  }
+
+  @Test
   @DisplayName("취소된 신청을 수료 요청하면 취소된 신청 사유")
   void complete_canceled_reason() throws Exception {
     cancelDirectly(started, kim);
