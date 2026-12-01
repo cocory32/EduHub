@@ -6,6 +6,7 @@ import LoginPage from './auth/LoginPage';
 import { CourseListPage } from './pages/CourseListPage';
 import CourseDetailPage from './pages/CourseDetailPage';
 import CourseFormPage from './pages/CourseFormPage';
+import AdminCoursesPage from './pages/AdminCoursesPage';
 import MyEnrollmentsPage from './enrollment/MyEnrollmentsPage';
 import RosterPage from './enrollment/RosterPage';
 
@@ -29,8 +30,8 @@ export default function App() {
             </Button>
           )}
           {isAdmin && (
-            <Button color="inherit" component={RouterLink} to="/admin/courses/new">
-              과정 등록
+            <Button color="inherit" component={RouterLink} to="/admin/courses">
+              과정 관리
             </Button>
           )}
           {user ? (
@@ -61,6 +62,14 @@ export default function App() {
             element={
               <RequireAuth>
                 <MyEnrollmentsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/courses"
+            element={
+              <RequireAuth admin>
+                <AdminCoursesPage />
               </RequireAuth>
             }
           />
