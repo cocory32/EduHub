@@ -23,6 +23,9 @@ eduhub:
   jwt:
     secret: ${EDUHUB_JWT_SECRET}
     ttl-minutes: 60
+  # 빌드된 프론트(shell/, mfe/)가 있는 폴더. 같은 주소(8080)로 화면을 서비스한다.
+  # 빈 값이면 화면 서비스를 끈다. 기본은 저장소 루트의 run/web (backend 폴더에서 실행 기준).
+  web-root: ${EDUHUB_WEB_ROOT:../run/web}
 
 # NFR-04: OpenAPI 스펙과 Swagger UI 경로
 springdoc:

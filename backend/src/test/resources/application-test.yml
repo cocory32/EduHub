@@ -10,6 +10,8 @@ eduhub:
   jwt:
     # 테스트 전용 값이다. 실제 비밀키가 아니며 운영·dev에서 쓰지 않는다.
     secret: test-only-jwt-secret-0123456789-abcdefghijklmnop
+  # 화면 서비스는 끈다. Frontend* 테스트만 @DynamicPropertySource로 켠다.
+  web-root:
 
 logging:
   level:
