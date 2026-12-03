@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import {
   Alert,
@@ -12,15 +13,17 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { useAuth } from '../auth/AuthContext';
-import EnrollButton from '../enrollment/EnrollButton';
+import { tokenStore, type SessionResponse } from '@eduhub/api-client';
 import { useCourseDetail } from '../hooks/useCourseDetail';
 
-/** 과정 상세와 회차 (FR-02). 회차마다 신청 버튼. 데이터는 useCourseDetail만 쓴다. */
-export default function CourseDetailPage() {
+/** 과정 상세와 회차 (FR-02). 회차 행의 신청 버튼은 shell이 renderSessionAction으로 끼운다. 데이터는 useCourseDetail만 쓴다. */
+export default function CourseDetailPage({
+  renderSessionAction,
+}: {
+  renderSessionAction?: (session: SessionResponse, reload: () => void) => ReactNode;
+}) {
   const { courseId } = useParams();
-  const { user } = useAuth();
-  const isAdmin = user?.role === 'ADMIN';
+  const isAdmin = tokenStore.user()?.role === 'ADMIN';
   const { data: course, error, reload } = useCourseDetail(Number(courseId));
 
   if (error) return <Alert severity="error">과정 정보를 불러오지 못했습니다.</Alert>;
@@ -57,7 +60,7 @@ export default function CourseDetailPage() {
               </TableCell>
               <TableCell>
                 <Stack direction="row" spacing={1} alignItems="center">
-                  {!closed && <EnrollButton sessionId={s.id!} onEnrolled={reload} />}
+                  {!closed && renderSessionAction?.(s, reload)}
                   {isAdmin && (
                     <Button component={RouterLink} to={`/admin/sessions/${s.id}/roster`} size="small">
                       명단
