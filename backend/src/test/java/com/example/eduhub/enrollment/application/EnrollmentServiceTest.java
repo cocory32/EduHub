@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.example.eduhub.course.domain.Course;
@@ -15,6 +16,7 @@ import com.example.eduhub.enrollment.api.dto.EnrollmentResponse;
 import com.example.eduhub.enrollment.domain.CancelDeadlinePassedException;
 import com.example.eduhub.enrollment.domain.DuplicateEnrollmentException;
 import com.example.eduhub.enrollment.domain.Enrollment;
+import com.example.eduhub.enrollment.domain.EnrollmentConfirmedEvent;
 import com.example.eduhub.enrollment.domain.EnrollmentNotFoundException;
 import com.example.eduhub.enrollment.domain.EnrollmentRepository;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
@@ -30,9 +32,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class EnrollmentServiceTest {
@@ -45,6 +50,7 @@ class EnrollmentServiceTest {
 
   @Mock private EnrollmentRepository enrollmentRepository;
   @Mock private CourseSessionRepository courseSessionRepository;
+  @Mock private ApplicationEventPublisher eventPublisher;
 
   private EnrollmentService service;
   private Course course;
@@ -53,7 +59,8 @@ class EnrollmentServiceTest {
   @BeforeEach
   void setUp() {
     Clock clock = Clock.fixed(TODAY.atStartOfDay(ZONE).toInstant(), ZONE);
-    service = new EnrollmentService(enrollmentRepository, courseSessionRepository, clock);
+    service =
+        new EnrollmentService(enrollmentRepository, courseSessionRepository, clock, eventPublisher);
     course = new Course("Spring Boot 입문", "BACKEND", null);
     session = course.addSession(TODAY.plusDays(7), "본사 3층", 4); // 정원 4, 대기 한도 2
   }
@@ -75,7 +82,12 @@ class EnrollmentServiceTest {
 
   private void saveReturnsArgument() {
     given(enrollmentRepository.saveAndFlush(any(Enrollment.class)))
-        .willAnswer(invocation -> invocation.getArgument(0));
+        .willAnswer(
+            invocation -> {
+              Enrollment saved = invocation.getArgument(0);
+              ReflectionTestUtils.setField(saved, "id", ENROLLMENT_ID);
+              return saved;
+            });
   }
 
   @Test
@@ -279,5 +291,136 @@ class EnrollmentServiceTest {
 
     assertThatThrownBy(() -> service.cancel(ENROLLMENT_ID, ME))
         .isInstanceOf(InvalidEnrollmentStatusException.class);
+  }
+
+  @Test
+  @DisplayName("FR-09: 확정되면 APPLIED 이벤트를 1번 발행한다")
+  void enroll_confirmed_publishesApplied() {
+    sessionLocked();
+    counts(3, 0);
+    saveReturnsArgument();
+
+    service.enroll(SESSION_ID, ME);
+
+    ArgumentCaptor<EnrollmentConfirmedEvent> captor =
+        ArgumentCaptor.forClass(EnrollmentConfirmedEvent.class);
+    verify(eventPublisher, times(1)).publishEvent(captor.capture());
+    EnrollmentConfirmedEvent event = captor.getValue();
+    assertThat(event.enrollmentId()).isEqualTo(ENROLLMENT_ID);
+    assertThat(event.employeeId()).isEqualTo(ME);
+    assertThat(event.sessionId()).isEqualTo(SESSION_ID);
+    assertThat(event.reason()).isEqualTo(EnrollmentConfirmedEvent.Reason.APPLIED);
+  }
+
+  @Test
+  @DisplayName("FR-09: 대기로 등록되면 이벤트를 발행하지 않는다")
+  void enroll_waiting_noEvent() {
+    sessionLocked();
+    counts(4, 1);
+    saveReturnsArgument();
+
+    service.enroll(SESSION_ID, ME);
+
+    verify(eventPublisher, never()).publishEvent(any(Object.class));
+  }
+
+  @Test
+  @DisplayName("FR-09: 확정 취소로 승급하면 대기자의 PROMOTED 이벤트를 1번 발행한다")
+  void cancel_confirmed_publishesPromoted() {
+    existing(EnrollmentStatus.CONFIRMED, ME);
+    Enrollment first = Enrollment.waiting(session, 2L, Instant.EPOCH);
+    ReflectionTestUtils.setField(first, "id", 200L);
+    given(
+            enrollmentRepository.findFirstBySessionIdAndStatusOrderByIdAsc(
+                SESSION_ID, EnrollmentStatus.WAITING))
+        .willReturn(Optional.of(first));
+
+    service.cancel(ENROLLMENT_ID, ME);
+
+    ArgumentCaptor<EnrollmentConfirmedEvent> captor =
+        ArgumentCaptor.forClass(EnrollmentConfirmedEvent.class);
+    verify(eventPublisher, times(1)).publishEvent(captor.capture());
+    EnrollmentConfirmedEvent event = captor.getValue();
+    assertThat(event.enrollmentId()).isEqualTo(200L);
+    assertThat(event.employeeId()).isEqualTo(2L);
+    assertThat(event.sessionId()).isEqualTo(SESSION_ID);
+    assertThat(event.reason()).isEqualTo(EnrollmentConfirmedEvent.Reason.PROMOTED);
+  }
+
+  @Test
+  @DisplayName("FR-09: 대기 신청을 취소하면 이벤트를 발행하지 않는다")
+  void cancel_waiting_noEvent() {
+    existing(EnrollmentStatus.WAITING, ME);
+
+    service.cancel(ENROLLMENT_ID, ME);
+
+    verify(eventPublisher, never()).publishEvent(any(Object.class));
+  }
+
+  @Test
+  @DisplayName("FR-09: 대기자 없는 확정 취소는 이벤트를 발행하지 않는다")
+  void cancel_confirmedNoWaiting_noEvent() {
+    existing(EnrollmentStatus.CONFIRMED, ME);
+    given(
+            enrollmentRepository.findFirstBySessionIdAndStatusOrderByIdAsc(
+                SESSION_ID, EnrollmentStatus.WAITING))
+        .willReturn(Optional.empty());
+
+    service.cancel(ENROLLMENT_ID, ME);
+
+    verify(eventPublisher, never()).publishEvent(any(Object.class));
+  }
+
+  @Test
+  @DisplayName("FR-09: 대기 한도 초과면 이벤트를 발행하지 않는다")
+  void enroll_waitlistFull_noEvent() {
+    sessionLocked();
+    counts(4, 2);
+
+    assertThatThrownBy(() -> service.enroll(SESSION_ID, ME))
+        .isInstanceOf(WaitlistFullException.class);
+
+    verify(eventPublisher, never()).publishEvent(any(Object.class));
+  }
+
+  @Test
+  @DisplayName("FR-09: 중복 검사에 걸리면 이벤트를 발행하지 않는다")
+  void enroll_duplicate_noEvent() {
+    sessionLocked();
+    given(
+            enrollmentRepository.existsBySessionIdAndEmployeeIdAndStatusIn(
+                SESSION_ID, ME, EnrollmentStatus.DUPLICATE_BLOCKING))
+        .willReturn(true);
+
+    assertThatThrownBy(() -> service.enroll(SESSION_ID, ME))
+        .isInstanceOf(DuplicateEnrollmentException.class);
+
+    verify(eventPublisher, never()).publishEvent(any(Object.class));
+  }
+
+  @Test
+  @DisplayName("FR-09: saveAndFlush 유니크 위반이면 이벤트를 발행하지 않는다")
+  void enroll_uniqueViolation_noEvent() {
+    sessionLocked();
+    counts(3, 0);
+    given(enrollmentRepository.saveAndFlush(any(Enrollment.class)))
+        .willThrow(new DataIntegrityViolationException("uq_enrollment_holding_session_employee"));
+
+    assertThatThrownBy(() -> service.enroll(SESSION_ID, ME))
+        .isInstanceOf(DuplicateEnrollmentException.class);
+
+    verify(eventPublisher, never()).publishEvent(any(Object.class));
+  }
+
+  @Test
+  @DisplayName("FR-09: 취소 마감이 지나면 이벤트를 발행하지 않는다")
+  void cancel_deadlinePassed_noEvent() {
+    session = course.addSession(TODAY, "본사 3층", 4);
+    existing(EnrollmentStatus.CONFIRMED, ME);
+
+    assertThatThrownBy(() -> service.cancel(ENROLLMENT_ID, ME))
+        .isInstanceOf(CancelDeadlinePassedException.class);
+
+    verify(eventPublisher, never()).publishEvent(any(Object.class));
   }
 }

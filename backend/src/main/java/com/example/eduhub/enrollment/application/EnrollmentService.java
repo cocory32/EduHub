@@ -7,6 +7,7 @@ import com.example.eduhub.enrollment.api.dto.EnrollmentResponse;
 import com.example.eduhub.enrollment.domain.CancelDeadlinePassedException;
 import com.example.eduhub.enrollment.domain.DuplicateEnrollmentException;
 import com.example.eduhub.enrollment.domain.Enrollment;
+import com.example.eduhub.enrollment.domain.EnrollmentConfirmedEvent;
 import com.example.eduhub.enrollment.domain.EnrollmentNotFoundException;
 import com.example.eduhub.enrollment.domain.EnrollmentRepository;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
@@ -15,8 +16,7 @@ import com.example.eduhub.enrollment.domain.WaitlistFullException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,19 +31,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class EnrollmentService {
 
-  private static final Logger log = LoggerFactory.getLogger(EnrollmentService.class);
-
   private final EnrollmentRepository enrollmentRepository;
   private final CourseSessionRepository courseSessionRepository;
   private final Clock clock;
+  private final ApplicationEventPublisher eventPublisher;
 
   public EnrollmentService(
       EnrollmentRepository enrollmentRepository,
       CourseSessionRepository courseSessionRepository,
-      Clock clock) {
+      Clock clock,
+      ApplicationEventPublisher eventPublisher) {
     this.enrollmentRepository = enrollmentRepository;
     this.courseSessionRepository = courseSessionRepository;
     this.clock = clock;
+    this.eventPublisher = eventPublisher;
   }
 
   /** 대기 인원 한도. 정원의 50%까지 받는다 (D-02). 소수점은 버린다. */
@@ -67,6 +68,7 @@ public class EnrollmentService {
         enrollmentRepository.countBySessionIdAndStatusIn(sessionId, EnrollmentStatus.SEAT_HOLDING);
     if (confirmed < session.getCapacity()) {
       Enrollment enrollment = persist(Enrollment.confirmed(session, employeeId, now), sessionId);
+      publish(enrollment, sessionId, EnrollmentConfirmedEvent.Reason.APPLIED);
       return toResponse(enrollment, null);
     }
 
@@ -120,13 +122,15 @@ public class EnrollmentService {
         .ifPresent(
             next -> {
               next.promote();
-              // FR-09(알림) 전까지는 로그로 남긴다.
-              log.info(
-                  "대기 승급: enrollmentId={}, sessionId={}, employeeId={}",
-                  next.getId(),
-                  sessionId,
-                  next.getEmployeeId());
+              publish(next, sessionId, EnrollmentConfirmedEvent.Reason.PROMOTED);
             });
+  }
+
+  private void publish(
+      Enrollment enrollment, Long sessionId, EnrollmentConfirmedEvent.Reason reason) {
+    eventPublisher.publishEvent(
+        new EnrollmentConfirmedEvent(
+            enrollment.getId(), enrollment.getEmployeeId(), sessionId, reason));
   }
 
   /**

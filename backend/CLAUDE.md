@@ -6,10 +6,11 @@
 - Gradle은 JDK 21로 실행된다 (`~/.gradle/gradle.properties`의 `org.gradle.java.home`)
 
 ## 패키지와 계층
-- 도메인별 패키지: `com.example.eduhub.{course,enrollment,common}`
+- 도메인별 패키지: `com.example.eduhub.{course,enrollment,notification,auth,employee,common}`
 - 도메인 안은 `api`(Controller, `dto`) → `application`(Service) → `domain`(엔티티, Repository)
 - Controller는 Repository를 직접 부르지 않는다
 - `enrollment`는 `course`를 참조할 수 있지만 반대는 안 된다. `common`은 어떤 도메인도 참조하지 않는다
+- `notification`은 `enrollment`(이벤트)·`course`를 참조할 수 있지만 반대는 안 된다. 다른 도메인은 이벤트(`ApplicationEventPublisher`)로만 알림을 일으킨다
 
 ## JPA
 - 연관관계는 `FetchType.LAZY`. 목록 조회에서 N+1이 나지 않게 한다 (NFR-02)
