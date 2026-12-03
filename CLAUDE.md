@@ -12,8 +12,8 @@
 ## 실행
 - 백엔드 테스트: `cd backend && ./gradlew test` (Windows: `.\gradlew.bat test`)
 - 백엔드 실행: `cd backend && ./gradlew bootRun` (dev 프로필, `.env`의 `DB_*`)
-- 프론트 테스트: `cd frontend && npm test -w apps/course-mfe`
-- 프론트 실행: `cd frontend && npm run dev -w apps/course-mfe` (포트 3001)
+- 프론트 테스트: `cd frontend && npm test` (전체) 또는 `npm test -w apps/<앱>`
+- 프론트 실행 (MFE, `frontend/CLAUDE.md`): `cd frontend` 후 `npm run dev -w apps/course-mfe`(3001), `npm run dev -w apps/enrollment-mfe`(3002), `npm run dev -w apps/shell`(3000) → http://localhost:3000
 
 ## 공통 규칙
 - 브랜치: `종류/요구사항ID-설명` (예: `feature/fr-01-course-list`). `main`에 직접 커밋하지 않는다

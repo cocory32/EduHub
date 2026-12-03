@@ -1,20 +1,18 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { CssBaseline, ThemeProvider } from '@mui/material';
-import { AuthProvider } from './auth/AuthContext';
-import { theme } from './theme';
+import { createTheme, CssBaseline, ThemeProvider } from '@mui/material';
 import App from './App';
 
-// 앱 시작점: 테마 -> 라우터 -> 로그인 상태 -> 화면
+// 단독 실행용 시작점. shell의 테마와 같은 색을 쓴다
+const theme = createTheme({ palette: { primary: { main: '#B5591C' } } });
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <BrowserRouter>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
+        <App />
       </BrowserRouter>
     </ThemeProvider>
   </StrictMode>,
