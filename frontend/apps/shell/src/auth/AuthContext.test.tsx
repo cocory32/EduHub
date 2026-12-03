@@ -1,9 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { UNAUTHORIZED_EVENT } from '../api/http';
+import { UNAUTHORIZED_EVENT } from '@eduhub/api-client';
 import { AuthProvider } from './AuthContext';
 
-jest.mock('../api/clients', () => ({ authApi: { login: jest.fn(), me: jest.fn() } }));
+jest.mock('@eduhub/api-client', () => ({
+  ...jest.requireActual('@eduhub/api-client'),
+  authApi: { login: jest.fn(), me: jest.fn() },
+}));
 
 /** 지금 주소와 이동 상태를 글자로 보여 준다 */
 function Where() {

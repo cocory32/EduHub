@@ -1,5 +1,5 @@
 import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
-import { http, tokenStore, UNAUTHORIZED_EVENT } from './http';
+import { http, tokenStore, UNAUTHORIZED_EVENT } from './auth';
 
 // 네트워크 대신 응답을 흉내 내는 어댑터: 받은 요청을 기록하고 정해진 상태 코드로 답한다
 let sent: InternalAxiosRequestConfig[] = [];

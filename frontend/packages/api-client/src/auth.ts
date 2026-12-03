@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { CurrentUserResponse } from '@eduhub/api-client';
+import type { CurrentUserResponse } from './generated';
 
 const TOKEN_KEY = 'eduhub.accessToken';
 const USER_KEY = 'eduhub.user';

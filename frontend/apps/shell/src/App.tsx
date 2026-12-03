@@ -1,14 +1,20 @@
+import { lazy } from 'react';
 import { Link as RouterLink, Navigate, Route, Routes } from 'react-router-dom';
 import { AppBar, Button, Container, Toolbar, Typography } from '@mui/material';
 import { useAuth } from './auth/AuthContext';
 import { RequireAuth } from './auth/RequireAuth';
-import LoginPage from './auth/LoginPage';
-import { CourseListPage } from './pages/CourseListPage';
-import CourseDetailPage from './pages/CourseDetailPage';
-import CourseFormPage from './pages/CourseFormPage';
-import AdminCoursesPage from './pages/AdminCoursesPage';
-import MyEnrollmentsPage from './enrollment/MyEnrollmentsPage';
-import RosterPage from './enrollment/RosterPage';
+import LoginPage from './pages/LoginPage';
+import { Remote } from './Remote';
+
+const CourseListPage = lazy(() =>
+  import('courseMfe/CourseListPage').then((m) => ({ default: m.CourseListPage })),
+);
+const CourseDetailPage = lazy(() => import('courseMfe/CourseDetailPage'));
+const CourseFormPage = lazy(() => import('courseMfe/CourseFormPage'));
+const AdminCoursesPage = lazy(() => import('courseMfe/AdminCoursesPage'));
+const EnrollButton = lazy(() => import('enrollmentMfe/EnrollButton'));
+const MyEnrollmentsPage = lazy(() => import('enrollmentMfe/MyEnrollmentsPage'));
+const RosterPage = lazy(() => import('enrollmentMfe/RosterPage'));
 
 /** 상단 바와 라우팅. 로그인·관리자 확인은 RequireAuth로 */
 export default function App() {
@@ -55,13 +61,27 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/courses" replace />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/courses" element={<CourseListPage />} />
-          <Route path="/courses/:courseId" element={<CourseDetailPage />} />
+          <Route path="/courses" element={<Remote><CourseListPage /></Remote>} />
+          <Route
+            path="/courses/:courseId"
+            element={
+              <Remote>
+                <CourseDetailPage
+                  // 신청 버튼은 다른 remote(enrollment-mfe)다. 따로 감싸야 3002가 꺼져도 상세 화면은 보인다
+                  renderSessionAction={(s, reload) => (
+                    <Remote>
+                      <EnrollButton sessionId={s.id!} onEnrolled={reload} />
+                    </Remote>
+                  )}
+                />
+              </Remote>
+            }
+          />
           <Route
             path="/my/enrollments"
             element={
               <RequireAuth>
-                <MyEnrollmentsPage />
+                <Remote><MyEnrollmentsPage /></Remote>
               </RequireAuth>
             }
           />
@@ -69,7 +89,7 @@ export default function App() {
             path="/admin/courses"
             element={
               <RequireAuth admin>
-                <AdminCoursesPage />
+                <Remote><AdminCoursesPage /></Remote>
               </RequireAuth>
             }
           />
@@ -77,7 +97,7 @@ export default function App() {
             path="/admin/courses/new"
             element={
               <RequireAuth admin>
-                <CourseFormPage />
+                <Remote><CourseFormPage /></Remote>
               </RequireAuth>
             }
           />
@@ -85,7 +105,7 @@ export default function App() {
             path="/admin/courses/:courseId/edit"
             element={
               <RequireAuth admin>
-                <CourseFormPage />
+                <Remote><CourseFormPage /></Remote>
               </RequireAuth>
             }
           />
@@ -93,7 +113,7 @@ export default function App() {
             path="/admin/sessions/:sessionId/roster"
             element={
               <RequireAuth admin>
-                <RosterPage />
+                <Remote><RosterPage /></Remote>
               </RequireAuth>
             }
           />

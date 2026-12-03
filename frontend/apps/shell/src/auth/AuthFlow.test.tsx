@@ -1,13 +1,15 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { authApi } from '../api/clients';
-import { tokenStore, UNAUTHORIZED_EVENT } from '../api/http';
+import { authApi, tokenStore, UNAUTHORIZED_EVENT } from '@eduhub/api-client';
 import { AuthProvider, useAuth } from './AuthContext';
-import LoginPage from './LoginPage';
+import LoginPage from '../pages/LoginPage';
 import { RequireAuth } from './RequireAuth';
 
-jest.mock('../api/clients', () => ({ authApi: { login: jest.fn(), me: jest.fn() } }));
+jest.mock('@eduhub/api-client', () => ({
+  ...jest.requireActual('@eduhub/api-client'),
+  authApi: { login: jest.fn(), me: jest.fn() },
+}));
 const login = authApi.login as jest.Mock;
 
 const employee = { employeeId: 1, name: '김사원', role: 'EMPLOYEE' as const };

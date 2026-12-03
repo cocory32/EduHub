@@ -1,8 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import type { CurrentUserResponse } from '@eduhub/api-client';
-import { authApi } from '../api/clients';
-import { tokenStore, UNAUTHORIZED_EVENT } from '../api/http';
+import {
+  authApi,
+  tokenStore,
+  UNAUTHORIZED_EVENT,
+  type CurrentUserResponse,
+} from '@eduhub/api-client';
 
 interface AuthState {
   user: CurrentUserResponse | null;

@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material';
-import { messageOf, statusOf } from '../api/http';
-import { useAuth } from './AuthContext';
+import { messageOf, statusOf } from '@eduhub/api-client';
+import { useAuth } from '../auth/AuthContext';
 
 export default function LoginPage() {
   const { login, expired } = useAuth();
