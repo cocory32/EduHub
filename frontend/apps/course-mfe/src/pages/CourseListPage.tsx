@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Alert,
   CircularProgress,
@@ -19,6 +20,7 @@ const CATEGORIES = ['', 'BACKEND', 'FRONTEND'];
 
 /** 과정 목록 화면 (FR-01). 데이터는 useCourses만 쓰고 courseApi를 직접 부르지 않는다. */
 export function CourseListPage() {
+  const navigate = useNavigate();
   const [keyword, setKeyword] = useState('');
   const [category, setCategory] = useState('');
   const [page, setPage] = useState(0); // MUI TablePagination도 0부터 시작
@@ -67,7 +69,7 @@ export function CourseListPage() {
           </TableHead>
           <TableBody>
             {data?.content?.map((c) => (
-              <TableRow key={c.id}>
+              <TableRow key={c.id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/courses/${c.id}`)}>
                 <TableCell>{c.title}</TableCell>
                 <TableCell>{c.category}</TableCell>
                 <TableCell>{c.sessionCount}</TableCell>

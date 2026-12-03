@@ -7,5 +7,6 @@ module.exports = {
   moduleNameMapper: {
     '^@eduhub/api-client$': '<rootDir>/../../packages/api-client/src/generated/index.ts',
   },
+  setupFiles: ['<rootDir>/jest.polyfills.cjs'],
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
 };
