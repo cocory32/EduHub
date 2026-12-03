@@ -1,0 +1,17 @@
+# 테스트용. dev와 섞이지 않게 별도 DB(eduhub_test)를 쓴다.
+# NFR-03: 접속 정보는 환경 변수(.env의 TEST_DB_*)로만 받는다.
+spring:
+  datasource:
+    url: ${TEST_DB_URL}
+    username: ${TEST_DB_USERNAME}
+    password: ${TEST_DB_PASSWORD}
+
+eduhub:
+  jwt:
+    # 테스트 전용 값이다. 실제 비밀키가 아니며 운영·dev에서 쓰지 않는다.
+    secret: test-only-jwt-secret-0123456789-abcdefghijklmnop
+
+logging:
+  level:
+    # NFR-02 대비: 테스트에서 실행된 SQL을 확인할 수 있게 한다.
+    org.hibernate.SQL: debug
