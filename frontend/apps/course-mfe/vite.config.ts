@@ -7,7 +7,7 @@ import { federation } from '@module-federation/vite';
 // 빌드 결과를 확인하는 preview도 같은 프록시가 필요하다.
 const proxy = { '/api': 'http://localhost:8080' };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     federation({
@@ -30,7 +30,8 @@ export default defineConfig({
       dts: false,
     }),
   ],
+  base: mode === 'deploy' ? '/mfe/course/' : '/',
   build: { target: 'esnext' },
   server: { port: 3001, strictPort: true, proxy },
   preview: { port: 3001, strictPort: true, proxy },
-});
+}));

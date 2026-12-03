@@ -7,6 +7,7 @@
     "dev": "vite",
     "preview": "vite preview",
     "build": "tsc --noEmit && vite build",
+    "build:deploy": "tsc --noEmit && vite build --mode deploy",
     "typecheck": "tsc --noEmit",
     "test": "jest"
   },
