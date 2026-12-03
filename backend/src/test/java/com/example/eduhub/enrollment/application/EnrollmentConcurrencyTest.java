@@ -7,6 +7,7 @@ import com.example.eduhub.course.domain.Course;
 import com.example.eduhub.course.domain.CourseRepository;
 import com.example.eduhub.enrollment.domain.EnrollmentRepository;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
+import com.example.eduhub.support.AsyncTestSupport;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -40,6 +42,7 @@ class EnrollmentConcurrencyTest {
   @Autowired private EnrollmentRepository enrollmentRepository;
   @Autowired private CourseRepository courseRepository;
   @Autowired private JdbcTemplate jdbcTemplate;
+  @Autowired private ThreadPoolTaskExecutor notificationExecutor;
 
   private Long courseId;
 
@@ -52,6 +55,13 @@ class EnrollmentConcurrencyTest {
 
   @AfterEach
   void tearDown() {
+    // 커밋마다 알림 리스너가 비동기로 돌므로, 먼저 끝나기를 기다린 뒤 알림 → 신청 순서로 지운다.
+    // 이 테스트는 employee 행 없이 사원 ID를 쓰므로 알림 저장은 FK로 실패한다(리스너가 WARN으로 삼킴). 알림 내용은
+    // NotificationIntegrationTest가 검증하고, 여기서는 알림 리스너가 있어도 정원·대기 정합성과 커넥션 풀이 버티는지를 본다.
+    AsyncTestSupport.settle(notificationExecutor);
+    jdbcTemplate.update(
+        "delete from notification where enrollment_id in (select id from enrollment where session_id in (select id from course_session where course_id = ?))",
+        courseId);
     jdbcTemplate.update(
         "delete from enrollment where session_id in (select id from course_session where course_id = ?)",
         courseId);
