@@ -48,6 +48,20 @@ class EnrollmentRepositoryTest {
   }
 
   @Test
+  @DisplayName("D-09: 수료한 신청이 있으면 같은 회차에 새 신청을 넣을 수 없다 (V5 유니크 인덱스)")
+  void completedThenNew_rejectedByIndex() {
+    Enrollment done =
+        enrollmentRepository.saveAndFlush(Enrollment.confirmed(session, 1L, Instant.now()));
+    done.complete();
+    enrollmentRepository.saveAndFlush(done);
+
+    assertThatThrownBy(
+            () ->
+                enrollmentRepository.saveAndFlush(Enrollment.confirmed(session, 1L, Instant.now())))
+        .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  @Test
   @DisplayName("취소한 뒤에는 같은 회차에 다시 신청할 수 있다")
   void reEnrollAfterCancel_allowed() {
     Enrollment first =
