@@ -66,11 +66,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/format.sh\"",
-            "timeout": 120
-          },
-          {
-            "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-openapi.sh\"",
             "timeout": 30
           }
@@ -88,5 +83,16 @@
         ]
       }
     ]
+  },
+  "extraKnownMarketplaces": {
+    "eduhub-team1-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "cocory32/eduhub-team1-plugins"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "eduhub-team-kit@eduhub-team1-plugins": true
   }
 }
