@@ -14,6 +14,9 @@
 - 백엔드 실행: `cd backend && ./gradlew bootRun` (dev 프로필, `.env`의 `DB_*`)
 - 프론트 테스트: `cd frontend && npm test` (전체) 또는 `npm test -w apps/<앱>`
 - 프론트 실행 (MFE, `frontend/CLAUDE.md`): `cd frontend` 후 `npm run dev -w apps/course-mfe`(3001), `npm run dev -w apps/enrollment-mfe`(3002), `npm run dev -w apps/shell`(3000) → http://localhost:3000
+- 프론트 배포 빌드: `cd frontend && npm run build:deploy -w apps/<앱>`
+- 프론트 배포(저장소 루트): `.\scripts\deploy-frontend.ps1 -App <shell|course-mfe|enrollment-mfe>`, 롤백은 `-Rollback` (bash: `scripts/deploy-frontend.sh <앱> [빌드 폴더] [--rollback]`)
+- 배포 후 백엔드 `bootRun`이 화면까지 http://localhost:8080 에서 서빙한다. `EDUHUB_WEB_ROOT`(기본 `../run/web`, backend 기준)로 위치 변경, 빈 값이면 화면 서빙 끔. 설계: `docs/design/web-deploy.md`
 
 ## 공통 규칙
 - 브랜치: `종류/요구사항ID-설명` (예: `feature/fr-01-course-list`). `main`에 직접 커밋하지 않는다

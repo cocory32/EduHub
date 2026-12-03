@@ -42,6 +42,10 @@ ehthumbs.db
 .env.*
 !.env.example
 
+# ===== 로컬 배포 산출물 =====
+# 프론트 배포 결과(run/web). 스크립트가 생성
+run/
+
 # ===== Claude Code (개인 설정) =====
 # 팀 공유: .claude/settings.json, skills, agents (커밋)
 .claude/settings.local.json
