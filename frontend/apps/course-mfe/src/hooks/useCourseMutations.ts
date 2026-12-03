@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { CourseRequest, SessionRequest } from '@eduhub/api-client';
 import { courseApi } from '../api/courseApi';
-import { messageOf } from '../api/http';
+import { messageOf } from '@eduhub/api-client';
 
 /**
  * 과정 변경(FR-03) 훅: 등록·수정·회차 추가·종료. 성공하면 true(등록은 새 과정 id).
