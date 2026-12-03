@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** 과정·회차 관리 API (FR-03). 관리자 권한 구분은 인증 도입 후에 한다. */
 @Tag(name = "Course", description = "교육과정 조회·관리")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/courses")
 public class CourseAdminController {
@@ -38,6 +40,14 @@ public class CourseAdminController {
   @ApiResponse(
       responseCode = "400",
       description = "입력값 오류",
+      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  @ApiResponse(
+      responseCode = "401",
+      description = "UNAUTHENTICATED",
+      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  @ApiResponse(
+      responseCode = "403",
+      description = "FORBIDDEN",
       content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
@@ -55,6 +65,14 @@ public class CourseAdminController {
       responseCode = "409",
       description = "종료된 과정",
       content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  @ApiResponse(
+      responseCode = "401",
+      description = "UNAUTHENTICATED",
+      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  @ApiResponse(
+      responseCode = "403",
+      description = "FORBIDDEN",
+      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   @PutMapping("/{id}")
   public CourseDetailResponse updateCourse(
       @PathVariable Long id, @Valid @RequestBody CourseRequest request) {
@@ -66,6 +84,14 @@ public class CourseAdminController {
   @ApiResponse(
       responseCode = "409",
       description = "종료된 과정",
+      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  @ApiResponse(
+      responseCode = "401",
+      description = "UNAUTHENTICATED",
+      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  @ApiResponse(
+      responseCode = "403",
+      description = "FORBIDDEN",
       content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   @PostMapping("/{id}/sessions")
   @ResponseStatus(HttpStatus.CREATED)
@@ -79,6 +105,14 @@ public class CourseAdminController {
   @ApiResponse(
       responseCode = "404",
       description = "과정이 없음",
+      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  @ApiResponse(
+      responseCode = "401",
+      description = "UNAUTHENTICATED",
+      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  @ApiResponse(
+      responseCode = "403",
+      description = "FORBIDDEN",
       content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   @PostMapping("/{id}/close")
   public CourseDetailResponse closeCourse(@PathVariable Long id) {

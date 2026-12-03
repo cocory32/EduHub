@@ -15,7 +15,7 @@ import com.example.eduhub.enrollment.api.dto.EnrollmentResponse;
 import com.example.eduhub.enrollment.domain.CancelDeadlinePassedException;
 import com.example.eduhub.enrollment.domain.DuplicateEnrollmentException;
 import com.example.eduhub.enrollment.domain.Enrollment;
-import com.example.eduhub.enrollment.domain.EnrollmentAccessDeniedException;
+import com.example.eduhub.enrollment.domain.EnrollmentNotFoundException;
 import com.example.eduhub.enrollment.domain.EnrollmentRepository;
 import com.example.eduhub.enrollment.domain.EnrollmentStatus;
 import com.example.eduhub.enrollment.domain.InvalidEnrollmentStatusException;
@@ -233,12 +233,22 @@ class EnrollmentServiceTest {
   }
 
   @Test
-  @DisplayName("NFR-03: 다른 사람의 신청은 취소할 수 없다")
+  @DisplayName("NFR-03: 다른 사람의 신청은 취소할 수 없고, 없는 신청과 똑같이 404로 응답한다")
   void cancel_notOwner_throws() {
     existing(EnrollmentStatus.CONFIRMED, 2L);
 
     assertThatThrownBy(() -> service.cancel(ENROLLMENT_ID, ME))
-        .isInstanceOf(EnrollmentAccessDeniedException.class);
+        .isInstanceOf(EnrollmentNotFoundException.class);
+  }
+
+  @Test
+  @DisplayName("NFR-03: 다른 사람의 신청은 조회할 수 없고, 없는 신청과 똑같이 404로 응답한다")
+  void get_notOwner_throws() {
+    Enrollment other = Enrollment.confirmed(session, 2L, Instant.EPOCH);
+    given(enrollmentRepository.findById(ENROLLMENT_ID)).willReturn(Optional.of(other));
+
+    assertThatThrownBy(() -> service.get(ENROLLMENT_ID, ME))
+        .isInstanceOf(EnrollmentNotFoundException.class);
   }
 
   @Test

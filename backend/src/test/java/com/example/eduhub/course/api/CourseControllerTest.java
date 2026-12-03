@@ -7,6 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.eduhub.auth.config.JwtConfig;
+import com.example.eduhub.auth.config.RestAuthErrorHandlers;
+import com.example.eduhub.auth.config.SecurityConfig;
 import com.example.eduhub.common.api.PageResponse;
 import com.example.eduhub.course.api.dto.CourseSummaryResponse;
 import com.example.eduhub.course.application.CourseQueryService;
@@ -16,12 +19,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(CourseController.class)
+@Import({SecurityConfig.class, RestAuthErrorHandlers.class, JwtConfig.class})
 @ActiveProfiles("test")
 class CourseControllerTest {
 
@@ -58,5 +63,15 @@ class CourseControllerTest {
         .perform(get("/api/v1/courses/99"))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));
+  }
+
+  @Test
+  @DisplayName("토큰 없이도 목록과 상세를 조회할 수 있다")
+  void getCourses_withoutToken_returns200() throws Exception {
+    given(courseQueryService.search(eq(null), eq(null), any(Pageable.class)))
+        .willReturn(new PageResponse<>(List.of(), 0, 10, 0));
+
+    mockMvc.perform(get("/api/v1/courses")).andExpect(status().isOk());
+    mockMvc.perform(get("/api/v1/courses/1")).andExpect(status().isOk());
   }
 }
