@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
-import { enrollmentApi } from '../api/clients';
-import { messageOf } from '../api/http';
+import { enrollmentApi, messageOf } from '@eduhub/api-client';
 
 /** 신청 취소(FR-06) 훅. 성공하면 true. 진행 중에는 다시 호출하지 않는다. */
 export function useCancelEnrollment() {

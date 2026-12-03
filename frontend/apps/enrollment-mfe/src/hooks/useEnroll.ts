@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import type { EnrollmentResponse } from '@eduhub/api-client';
-import { enrollmentApi } from '../api/clients';
-import { messageOf } from '../api/http';
+import { enrollmentApi, messageOf } from '@eduhub/api-client';
 
 /** 수강 신청(FR-04·05) 훅. 진행 중에는 다시 호출하지 않는다. 오류는 서버가 준 메시지(409 사유 등)를 그대로 돌려준다. */
 export function useEnroll(sessionId: number) {

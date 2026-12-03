@@ -13,9 +13,9 @@ import {
   Typography,
 } from '@mui/material';
 import type { RosterEntryResponse } from '@eduhub/api-client';
-import { statusOf } from '../api/http';
-import { useCompleteRoster } from './useCompleteRoster';
-import { useRoster } from './useRoster';
+import { statusOf } from '@eduhub/api-client';
+import { useCompleteRoster } from '../hooks/useCompleteRoster';
+import { useRoster } from '../hooks/useRoster';
 
 // 사번·이름은 null일 수 있다 (백엔드 FR-08)
 const nameOf = (r: RosterEntryResponse) => r.name ?? `사원 ${r.employeeId}`;

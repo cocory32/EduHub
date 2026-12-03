@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import type { CompletionResult } from '@eduhub/api-client';
-import { adminEnrollmentApi } from '../api/clients';
-import { messageOf } from '../api/http';
+import { adminEnrollmentApi, messageOf } from '@eduhub/api-client';
 
 /** 수료 처리(FR-08) 훅. 성공하면 결과를 돌려준다. 진행 중에는 다시 호출하지 않는다. */
 export function useCompleteRoster(sessionId: number) {
@@ -16,7 +15,9 @@ export function useCompleteRoster(sessionId: number) {
     setBusy(true);
     setError(undefined);
     try {
-      const response = await adminEnrollmentApi.complete(sessionId, { employeeIds });
+      const response = await adminEnrollmentApi.complete(sessionId, {
+        employeeIds,
+      });
       setResult(response.data);
       return response.data;
     } catch (e) {

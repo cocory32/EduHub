@@ -1,10 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { enrollmentApi } from '../api/clients';
+import { enrollmentApi } from '@eduhub/api-client';
 import MyEnrollmentsPage from './MyEnrollmentsPage';
 
-jest.mock('../api/clients', () => ({ enrollmentApi: { getMyEnrollments: jest.fn(), cancel: jest.fn() } }));
+jest.mock('@eduhub/api-client', () => ({
+  ...jest.requireActual('@eduhub/api-client'),
+  enrollmentApi: { getMyEnrollments: jest.fn(), cancel: jest.fn() },
+}));
 const getMy = enrollmentApi.getMyEnrollments as jest.Mock;
 const cancel = enrollmentApi.cancel as jest.Mock;
 
@@ -45,7 +48,9 @@ test('상태 필터를 고르면 그 status로 조회한다', async () => {
 });
 
 test('대기 상태는 순번을 보여 준다', async () => {
-  getMy.mockResolvedValue({ data: [row({ status: 'WAITING', waitingNumber: 2 })] } as never);
+  getMy.mockResolvedValue({
+    data: [row({ status: 'WAITING', waitingNumber: 2 })],
+  } as never);
   renderPage();
   expect(await screen.findByText('대기 2번')).toBeInTheDocument();
 });
@@ -72,7 +77,10 @@ test('취소 기한이 지났으면(409) 서버가 준 이유를 보여 주고 �
   cancel.mockRejectedValue(
     Object.assign(new Error('409'), {
       isAxiosError: true,
-      response: { status: 409, data: { message: '시작 하루 전까지만 취소할 수 있습니다.' } },
+      response: {
+        status: 409,
+        data: { message: '시작 하루 전까지만 취소할 수 있습니다.' },
+      },
     }),
   );
   renderPage();

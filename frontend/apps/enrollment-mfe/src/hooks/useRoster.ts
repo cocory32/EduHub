@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { RosterResponse } from '@eduhub/api-client';
-import { adminEnrollmentApi } from '../api/clients';
+import { adminEnrollmentApi } from '@eduhub/api-client';
 
 /** 회차 명단(FR-08)을 불러오는 훅. reload로 다시 불러온다. */
 export function useRoster(sessionId: number) {
