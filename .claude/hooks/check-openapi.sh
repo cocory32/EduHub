@@ -2,7 +2,7 @@
 # .claude/hooks/check-openapi.sh — PostToolUse(Edit|Write): 컨트롤러 OpenAPI 누락 검사
 # *Controller.java를 고친 뒤, @Get/Post/Put/Patch/DeleteMapping이 붙은 메서드 중 @Operation이 없는 메서드를 찾는다.
 # 있으면 메서드 이름을 stderr에 쓰고 exit 2 (PostToolUse의 2는 수정을 되돌리지 않고 Claude에게 알려 고치게 한다).
-# "존재"만 검사한다. 설명의 품질은 eduhub-api 스킬과 리뷰가 맡는다.
+# "존재"만 검사한다. 설명의 품질은 spring-api 스킬(팀 플러그인)과 리뷰가 맡는다.
 # 막는 훅이 아니므로 입력을 읽을 도구가 없거나 판단할 수 없으면 exit 0으로 넘어간다.
 
 INPUT=$(cat)
@@ -77,7 +77,7 @@ MISSING=$(awk '
 ' "$FILE")
 
 if [ -n "$MISSING" ]; then
-  echo "$(basename "$FILE"): @Operation이 없는 API 메서드가 있습니다: ${MISSING}. 각 메서드에 @Operation(summary = \"...\")을 추가하세요 (NFR-04, eduhub-api 스킬)." >&2
+  echo "$(basename "$FILE"): @Operation이 없는 API 메서드가 있습니다: ${MISSING}. 각 메서드에 @Operation(summary = \"...\")을 추가하세요 (NFR-04, spring-api 스킬)." >&2
   exit 2
 fi
 exit 0
