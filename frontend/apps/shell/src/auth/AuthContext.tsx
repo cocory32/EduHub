@@ -58,7 +58,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (tokenStore.get()) {
       authApi
         .me()
-        .then((r) => setUser(r.data))
+        .then((r) => {
+          // remote는 tokenStore.user()를 읽으므로 localStorage도 서버 기준으로 맞춘다 (권한 변경 시 화면 불일치 방지)
+          const token = tokenStore.get();
+          if (token) tokenStore.save(token, r.data);
+          setUser(r.data);
+        })
         .catch(() => undefined);
     }
   }, []);

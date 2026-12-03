@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { authApi, tokenStore, UNAUTHORIZED_EVENT } from '@eduhub/api-client';
@@ -76,6 +76,15 @@ test('로그인하지 않고 보호 화면을 열면 로그인 후 원래 가려
   await submitLogin();
 
   expect(await screen.findByText('내 신청 화면')).toBeInTheDocument();
+  expect(tokenStore.get()).toBe('tok');
+});
+
+test('새로고침 후 서버의 사용자 정보(me)로 저장된 사용자도 바꾼다 (remote가 tokenStore를 읽으므로)', async () => {
+  tokenStore.save('tok', admin); // 관리자 권한이 서버에서 회수된 상황
+  (authApi.me as jest.Mock).mockResolvedValue({ data: employee });
+  renderApp('/courses');
+
+  await waitFor(() => expect(tokenStore.user()?.role).toBe('EMPLOYEE'));
   expect(tokenStore.get()).toBe('tok');
 });
 

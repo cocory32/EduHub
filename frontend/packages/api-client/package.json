@@ -10,7 +10,7 @@
     "generate:api": "openapi-generator-cli generate -i http://localhost:8080/v3/api-docs -g typescript-axios -o src/generated --additional-properties=supportsES6=true"
   },
   "dependencies": {
-    "axios": "^1.7.9"
+    "axios": "^1.21.1"
   },
   "devDependencies": {
     "@openapitools/openapi-generator-cli": "^2.15.3",
