@@ -15,10 +15,15 @@ import {
   Typography,
 } from '@mui/material';
 import type { GetMyEnrollmentsStatusEnum } from '@eduhub/api-client';
-import { useCancelEnrollment } from './useCancelEnrollment';
-import { useMyEnrollments } from './useMyEnrollments';
+import { useCancelEnrollment } from '../hooks/useCancelEnrollment';
+import { useMyEnrollments } from '../hooks/useMyEnrollments';
 
-const LABEL: Record<string, string> = { CONFIRMED: '확정', WAITING: '대기', CANCELED: '취소', COMPLETED: '수료' };
+const LABEL: Record<string, string> = {
+  CONFIRMED: '확정',
+  WAITING: '대기',
+  CANCELED: '취소',
+  COMPLETED: '수료',
+};
 
 /** 내 신청 내역(FR-07, 상태별)과 취소(FR-06) */
 export default function MyEnrollmentsPage() {

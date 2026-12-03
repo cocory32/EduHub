@@ -1,25 +1,19 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { enrollmentApi } from '../api/clients';
-import { useAuth } from '../auth/AuthContext';
+import { enrollmentApi, tokenStore } from '@eduhub/api-client';
 import EnrollButton from './EnrollButton';
 
-jest.mock('../api/clients', () => ({ enrollmentApi: { enroll: jest.fn() } }));
-jest.mock('../auth/AuthContext', () => ({ useAuth: jest.fn() }));
+jest.mock('@eduhub/api-client', () => ({
+  ...jest.requireActual('@eduhub/api-client'),
+  enrollmentApi: { enroll: jest.fn() },
+}));
 const enroll = enrollmentApi.enroll as jest.Mock;
-const mockUseAuth = useAuth as jest.Mock;
-const loggedIn = () =>
-  mockUseAuth.mockReturnValue({
-    user: { employeeId: 1, name: '김사원', role: 'EMPLOYEE' },
-    expired: false,
-    login: jest.fn(),
-    logout: jest.fn(),
-  });
+const loggedIn = () => tokenStore.save('t', { employeeId: 1, name: '김사원', role: 'EMPLOYEE' });
 
 beforeEach(() => {
   enroll.mockReset();
-  mockUseAuth.mockReturnValue({ user: null, expired: false, login: jest.fn(), logout: jest.fn() });
+  tokenStore.clear();
 });
 
 const renderButton = () =>
@@ -36,7 +30,9 @@ test('로그인하지 않았으면 신청 대신 로그인으로 안내한다', 
 
 test('자리가 있으면 확정 문구를 보여 준다', async () => {
   loggedIn();
-  enroll.mockResolvedValue({ data: { id: 3, sessionId: 7, status: 'CONFIRMED' } } as never);
+  enroll.mockResolvedValue({
+    data: { id: 3, sessionId: 7, status: 'CONFIRMED' },
+  } as never);
 
   renderButton();
   await userEvent.click(screen.getByRole('button', { name: '신청' }));
@@ -46,7 +42,9 @@ test('자리가 있으면 확정 문구를 보여 준다', async () => {
 
 test('정원이 차 있으면 대기 순번을 보여 준다', async () => {
   loggedIn();
-  enroll.mockResolvedValue({ data: { id: 3, sessionId: 7, status: 'WAITING', waitingNumber: 2 } } as never);
+  enroll.mockResolvedValue({
+    data: { id: 3, sessionId: 7, status: 'WAITING', waitingNumber: 2 },
+  } as never);
 
   renderButton();
   await userEvent.click(screen.getByRole('button', { name: '신청' }));
@@ -56,7 +54,10 @@ test('정원이 차 있으면 대기 순번을 보여 준다', async () => {
 });
 
 const conflict = (code: string, message: string) =>
-  Object.assign(new Error('409'), { isAxiosError: true, response: { status: 409, data: { code, message } } });
+  Object.assign(new Error('409'), {
+    isAxiosError: true,
+    response: { status: 409, data: { code, message } },
+  });
 
 test.each([
   ['DUPLICATE_ENROLLMENT', '이미 신청한 회차입니다.'],
@@ -84,7 +85,9 @@ test('서버 메시지가 없는 오류는 일반 문구를 보여 준다', asyn
 
 test('신청에 성공하면 onEnrolled로 알린다', async () => {
   loggedIn();
-  enroll.mockResolvedValue({ data: { id: 3, sessionId: 7, status: 'CONFIRMED' } } as never);
+  enroll.mockResolvedValue({
+    data: { id: 3, sessionId: 7, status: 'CONFIRMED' },
+  } as never);
   const onEnrolled = jest.fn();
 
   render(
